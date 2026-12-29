@@ -1,0 +1,32 @@
+{
+  "name": "aurora-desktop",
+  "productName": "Aurora",
+  "description": "极光 · Windows 语音桌面助手",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "main": "electron/main.cjs",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "npm run build && electron .",
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build --base ./",
+    "test": "node --test tests/*.test.cjs tests/*.test.mjs",
+    "smoke": "npm run build && node tests/desktop.smoke.cjs",
+    "package:win": "npm run build && node scripts/package-win.cjs"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "electron": "45.8.2",
+    "lucide-react": "1.96.0",
+    "playwright": "1.66.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
+  }
+}
