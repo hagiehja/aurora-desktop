@@ -65,6 +65,7 @@ export function useAssistant(){
     return ()=>clearTimeout(timer)
   },[notice])
   function preferences(p:Preferences){
+    if(!p.useAgent && req.current) stop()
     setPrefs(p)
     try {localStorage.setItem(prefKey,JSON.stringify(p))}
     catch {setNotice('设置仅在本次打开期间生效。')}
@@ -145,7 +146,9 @@ export function useAssistant(){
     if(!text && !picture)return
     if(text.length>8000){setNotice('单条消息不能超过 8000 字。');return}
     if(!text)text='请描述图片中的内容。'
-    const action=picture ? {kind:'remote' as const} : actionFor(text,online || checking)
+    const intent=actionFor(text,online || checking)
+    // 记笔记始终打开本地草稿。尚未发送的附件继续留在输入框。
+    const action=picture && intent.kind!=='note' ? {kind:'remote' as const} : intent
     if(action.kind==='remote' && !online){
       setNotice(checking?'正在检查 Codex，稍后再试。':'请先在设置中连接本机 Codex，再发送图片。')
       if(!voice)setDraft(raw)

@@ -15,8 +15,8 @@ export type Action = {kind:'remote'} | {kind:'reply'; text:string} | {kind:'note
 export function actionFor(raw:string, online:boolean, now=new Date()):Action {
   const text = raw.trim()
   const reply = (text:string):Action => ({kind:'reply',text})
-  const note = text.match(/^(?:\/note\s+|(?:请)?(?:帮我|替我)?(?:记下|记一下|记一笔|记个笔记|记录一下)[\s，,：:]*)([\s\S]+)$/i)
-  if (note?.[1].trim()) return {kind:'note', body:note[1].trim()}
+  const note = text.match(/^(?:\/note(?=$|[\s，,：:])|(?:请)?(?:帮我|替我)?(?:记下|记一下|记一笔|记个笔记|记录一下))[\s，,：:]*([\s\S]*)$/i)
+  if (note) return {kind:'note', body:note[1].trim()}
   const prompt = text.replace(/[\s，,。！？?!]/g,'')
   const date = (now.getMonth()+1)+'月'+now.getDate()+'日，星期'+'日一二三四五六'[now.getDay()]
   const time = [now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')

@@ -11,6 +11,20 @@ test('本地记事只生成待确认草稿，无论是否配置模型都不发�
   assert.equal(actionFor('你能帮我记下什么？', true).kind, 'remote')
   assert.equal(actionFor('介绍笔记功能', true).kind, 'remote')
 })
+test('空笔记指令也应打开草稿，不能走模型或把标点写进笔记', () => {
+  for(const text of ['/note','/NOTE  ','请帮我记下：','记个笔记','帮我记一下，']) {
+    assert.deepEqual(actionFor(text,true), {kind:'note',body:''},text)
+  }
+  assert.equal(actionFor('/notebook 解释',true).kind,'remote')
+})
+test('仅选最近八轮完整远程问答，整轮截断并给本次问题预留空间',()=>{
+  const turns=Array.from({length:12},(_,i)=>({remote:true,question:'问'+i,answer:'答'+i}))
+  const batch=contextFor(turns,'现在的问题')
+  assert.equal(batch.length,17)
+  assert.equal(batch[0].content,'问4')
+  assert.equal(batch.at(-1).content,'现在的问题')
+  assert.deepEqual(contextFor([...turns,{remote:true,question:'Q',answer:'A'.repeat(22000)}],'字'.repeat(8000)).map(m=>m.content.length),[8000])
+})
 test('本地时间和不支持的请求均有真实反馈', () => {
   assert.match(actionFor('现在几点了？', false, clock).text, /09:08/)
   assert.match(actionFor('今天几号', false, clock).text, /12月29日/)

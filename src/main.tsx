@@ -54,7 +54,8 @@ function Home({a}:Props){
     <div className="prompts">
       <button onClick={a.capture}><Monitor/>查看屏幕</button>
       <button onClick={()=>a.editNote()}><NotebookPen/>记一笔</button>
-      <button onClick={()=>a.send('现在几点了？')}><Clock3/>现在几点</button>
+      <button disabled={!!a.picture || !!a.draft.trim() || a.phase!=='idle'}
+        onClick={()=>a.send('现在几点了？')}><Clock3/>现在几点</button>
     </div>
   </section>
 }
