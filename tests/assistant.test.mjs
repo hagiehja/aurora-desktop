@@ -53,6 +53,17 @@ test('比较两个记事用词可以问模型，笔记正文中出现问句仍�
   }
   assert.equal(actionFor('记下和记住的区别是什么？',false).kind,'reply')
 })
+test('支持简短口语，草稿和时间的近似问句不会误触发操作',()=>{
+  for(const text of ['请帮忙记下周五开会','新增一条笔记：周五开会','添加笔记 周五开会']){
+    assert.deepEqual(actionFor(text,true),{kind:'note',body:'周五开会'},text)
+  }
+  for(const text of ['请告诉我现在几点了','几点钟了呢？','给我报个时吧']){
+    assert.match(actionFor(text,true,clock).text,/09:08/,text)
+  }
+  for(const text of ['记一笔是什么意思？','给我报个时间成本','添加笔记有什么用？']){
+    assert.equal(actionFor(text,true).kind,'remote',text)
+  }
+})
 test('上下文排除本地和出错轮次、图像、未完成内容', () => {
   const turns = [
     {question:'看图片',answer:'好的',remote:true,image:true},

@@ -127,7 +127,7 @@ function Composer({a}:Props){
         </>}
       </div>
     </div>
-    <div className="footnote">{a.error|| (a.online?'对话记录保存在本机 · 回复由 Codex 生成':'报时与笔记在本机处理')}</div>
+    <div className="footnote">{a.error||a.deliveryHint}</div>
   </div>
 }
 

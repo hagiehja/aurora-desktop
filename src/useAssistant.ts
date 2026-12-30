@@ -140,15 +140,29 @@ export function useAssistant(){
     finally{if(seq.current===id)setPhase('idle')}
   }
 
+  function classify(text:string,connected:boolean){
+    const intent=actionFor(text,connected)
+    // 记笔记始终打开本地草稿。尚未发送的附件继续留在输入框。
+    return picture && intent.kind!=='note' ? {kind:'remote' as const} : intent
+  }
+  function deliveryHint(){
+    if(phase==='listening' && online)return '识别后自动处理，普通问题将交给 Codex'
+    if(!picture && !draft.trim())return online?'对话记录保存在本机 · 回复由 Codex 生成':'报时与笔记在本机处理'
+    const target=classify(draft,true)
+    if(target.kind==='note')return picture?'只记文字，图片留在输入框':'本地笔记 · 确认后保存'
+    if(target.kind==='reply')return '本机报时 · 无需联网'
+    if(checking)return '正在检查 Codex…'
+    if(!online)return picture?'请先连接 Codex 再发送图片':'本地模式 · 不会向 Codex 发送'
+    return picture?'文字和本轮图片将交给 Codex':'本轮问题和近期对话将交给 Codex'
+  }
+
   async function send(raw:string,voice=false){
     if(phase==='thinking')return
     let text=raw.trim()
     if(!text && !picture)return
     if(text.length>8000){setNotice('单条消息不能超过 8000 字。');return}
     if(!text)text='请描述图片中的内容。'
-    const intent=actionFor(text,online || checking)
-    // 记笔记始终打开本地草稿。尚未发送的附件继续留在输入框。
-    const action=picture && intent.kind!=='note' ? {kind:'remote' as const} : intent
+    const action=classify(text,online || checking)
     if(action.kind==='remote' && !online){
       setNotice(checking?'正在检查 Codex，稍后再试。':'请先在设置中连接本机 Codex，再发送图片。')
       if(!voice)setDraft(raw)
@@ -240,6 +254,6 @@ export function useAssistant(){
   }
   return {notes,chats,chatId,turns,phase,progress,panel,prefs,state,draft,picture,note,sources,online,checking,mini,pinned,notice,error,
     open,preferences,refresh,setDraft,setNotice,switchChat,dropChat,editNote,saveNote,dropNote,clearHistory,send,speak,voice,stop,
-    control,capture,pick,file,removeImage:()=>{mediaSeq.current++;setPicture('')}}
+    control,capture,pick,file,deliveryHint:deliveryHint(),removeImage:()=>{mediaSeq.current++;setPicture('')}}
 }
 export type Assistant=ReturnType<typeof useAssistant>
