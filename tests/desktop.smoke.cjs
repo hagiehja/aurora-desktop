@@ -1,4 +1,4 @@
-// 默认替换本机 Codex 的回答。真实联调仅在显式设置 AURORA_TEST_CODEX=1 时发送固定短句。
+// 默认替换本机 Codex 的回答。真实联调仅在显式设置 AURORA_TEST_CODEX 或 AURORA_TEST_IMAGE 时启用。
 const { _electron: electron } = require('playwright')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -44,6 +44,34 @@ async function run() {
       await wait('1236',265000)
       console.log('本机 Codex 真实请求已返回 1236。')
       await screenshot('live')
+    }
+    if(process.env.AURORA_TEST_IMAGE==='1'){
+      await wait('Codex 已连接',45000)
+      await click('新对话')
+      // 在独立测试页面生成红蓝色块，走原有的选图、压缩和提交路径。不读取桌面或剪贴板。
+      await page.evaluate(async ()=>{
+        const canvas=document.createElement('canvas')
+        canvas.width=320
+        canvas.height=180
+        const ctx=canvas.getContext('2d')
+        ctx.fillStyle='#ff0000'
+        ctx.fillRect(0,0,160,180)
+        ctx.fillStyle='#0000ff'
+        ctx.fillRect(160,0,160,180)
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+        const transfer=new DataTransfer()
+        transfer.items.add(new File([blob],'test.png',{type:'image/png'}))
+        const input=document.querySelector('input[type=file]')
+        input.files=transfer.files
+        input.dispatchEvent(new Event('change',{bubbles:true}))
+      })
+      await page.getByRole('button',{name:'移除图片'}).waitFor()
+      await send('这张测试图左右各是什么颜色？请只按从左到右的顺序回复两个中文颜色名，不用任何工具。')
+      const result=page.locator('article .answer').first()
+      await result.waitFor({timeout:265000})
+      assert.match(await result.innerText(),/红[\s\S]*蓝/)
+      console.log('本机 Codex 已按顺序识别测试图的两个色块。')
+      await screenshot('vision')
     }
     await app.evaluate(({ipcMain})=>{
       for(const channel of ['status','chat','listen','speak','windows','capture','cancel']){

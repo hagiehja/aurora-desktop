@@ -33,8 +33,9 @@ export function evaluate(samples,classify){
   return {total:seen.size,correct,local,toRemote,matrix,misses}
 }
 
-if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
-  const cases=JSON.parse(readFileSync(new URL('../tests/fixtures/commands.zh-CN.json',import.meta.url),'utf8'))
+function report(titleText,fixture){
+  console.log(titleText)
+  const cases=JSON.parse(readFileSync(new URL('../tests/fixtures/'+fixture,import.meta.url),'utf8'))
   const percent=(n,total)=>(100*n/total).toFixed(1)+'% ('+n+'/'+total+')'
   const strategies=[
     ['总是请求模型（对照）',()=> 'remote'],
@@ -49,4 +50,9 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
       for(const {text,expected,predicted} of r.misses)console.log('误判',labels[expected],'→',labels[predicted],'「'+text+'」')
     }
   }
+}
+
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  report('开发样例','commands.zh-CN.json')
+  report('补充表达','variants.zh-CN.json')
 }
