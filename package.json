@@ -15,6 +15,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build --base ./",
     "test": "node --test tests/*.test.cjs tests/*.test.mjs",
+    "evaluate": "node scripts/evaluate.mjs",
     "smoke": "npm run build && node tests/desktop.smoke.cjs",
     "package:win": "npm run build && node scripts/package-win.cjs"
   },
