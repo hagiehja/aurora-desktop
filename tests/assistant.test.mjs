@@ -25,11 +25,33 @@ test('仅选最近八轮完整远程问答，整轮截断并给本次问题预�
   assert.equal(batch.at(-1).content,'现在的问题')
   assert.deepEqual(contextFor([...turns,{remote:true,question:'Q',answer:'A'.repeat(22000)}],'字'.repeat(8000)).map(m=>m.content.length),[8000])
 })
+test('对话式记事保留原始正文，唤名、礼貌用语和日期变体可在本机处理',()=>{
+  for (const online of [true,false]){
+    for(const text of ['请帮我做个笔记：周三，实验。','极光，给我记一笔，周三，实验。','帮我记住周三，实验。','麻烦把这句话记到笔记里：周三，实验。']){
+      assert.deepEqual(actionFor(text,online,clock),{kind:'note',body:'周三，实验。'},text)
+    }
+    for(const text of ['极光，现在几点啦？','今天是几月几日？','麻烦报一下时间','今天是几号呀']){
+      assert.match(actionFor(text,online,clock).text,/12月29日/,text)
+    }
+  }
+  for (const text of ['极光，上海明天是几号','怎么做个笔记？','帮我解释一下记住这个词','麻烦报一下时间复杂度','请把这句话翻译成英语']){
+    assert.equal(actionFor(text,true,clock).kind,'remote',text)
+  }
+})
 test('本地时间和不支持的请求均有真实反馈', () => {
   assert.match(actionFor('现在几点了？', false, clock).text, /09:08/)
   assert.match(actionFor('今天几号', false, clock).text, /12月29日/)
   assert.match(actionFor('帮我写论文', false).text, /Codex/)
   assert.equal(actionFor('帮我写论文', true).kind, 'remote')
+})
+test('比较两个记事用词可以问模型，笔记正文中出现问句仍留在草稿',()=>{
+  for (const text of ['记下和记住的区别是什么？','记住与记一下有什么不同','记一笔和记下有什么区别？']){
+    assert.equal(actionFor(text,true).kind,'remote',text)
+  }
+  for (const text of ['记下和老师的约定是什么？','/note 记下和记住的区别是什么？','记下：和记住的区别是什么？']){
+    assert.equal(actionFor(text,true).kind,'note',text)
+  }
+  assert.equal(actionFor('记下和记住的区别是什么？',false).kind,'reply')
 })
 test('上下文排除本地和出错轮次、图像、未完成内容', () => {
   const turns = [

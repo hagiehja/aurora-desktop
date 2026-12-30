@@ -13,14 +13,18 @@ export type Message = {role:'user'|'assistant'; content:string}
 export type Action = {kind:'remote'} | {kind:'reply'; text:string} | {kind:'note';body:string}
 
 export function actionFor(raw:string, online:boolean, now=new Date()):Action {
-  const text = raw.trim()
+  // 只为匹配规则去除开头的称呼。保留正文中的标点、换行和大小写。
+  const text = raw.trim().replace(/^极光[\s，,。！!]+/,'')
   const reply = (text:string):Action => ({kind:'reply',text})
-  const note = text.match(/^(?:\/note(?=$|[\s，,：:])|(?:请)?(?:帮我|替我)?(?:记下|记一下|记一笔|记个笔记|记录一下))[\s，,：:]*([\s\S]*)$/i)
-  if (note) return {kind:'note', body:note[1].trim()}
+  const request = text.replace(/^(?:请|麻烦)?(?:帮我|替我|给我)?/,'')
+  const note = request.match(/^(?:\/note(?=$|[\s，,：:])|记下|记一下|记一笔|记个笔记|记录一下|做个笔记|记住|(?:把|将)(?:这句话|这段话|以下内容)(?:记|写)(?:到|进)笔记[里中]?)/i)
+  // 只豁免完整的词义比较问句，不把带有自由正文的记事指令改发模型。
+  const comparison = /^(?:记下|记住|记一下|记一笔)[和与跟](?:记下|记住|记一下|记一笔)(?:的区别是什么|有什么区别|有什么不同)[?？]?$/.test(text)
+  if (note && !comparison) return {kind:'note',body:request.slice(note[0].length).replace(/^[\s，,：:]+/,'').trim()}
   const prompt = text.replace(/[\s，,。！？?!]/g,'')
   const date = (now.getMonth()+1)+'月'+now.getDate()+'日，星期'+'日一二三四五六'[now.getDay()]
   const time = [now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')
-  if (/^(?:请问|告诉我)?(?:今天|现在)?(?:是)?(?:几号|几月几号|星期几|周几|日期|几点|几点钟|时间|什么时间|报时)(?:了|呢)?$/.test(prompt)) {
+  if (/^(?:请问|告诉我|请|麻烦)?(?:今天|现在)?是?(?:几号|几月几[号日]|星期几|周几|日期|几点钟?|时间|什么时间|报时|报一下时间)[了呢啦呀]?$/.test(prompt)) {
     return reply('今天是 '+date+'。现在是 '+time+'。')
   }
   if (online) return {kind:'remote'}
